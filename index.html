@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gujju Smart Calendar</title>
+
+<style>
+body {
+    font-family: sans-serif;
+    background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+    text-align: center;
+    margin: 0;
+}
+
+/* HEADER */
+header {
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    color: white;
+    padding: 15px;
+    border-bottom-left-radius: 15px;
+    border-bottom-right-radius: 15px;
+}
+
+.yt-btn {
+    background: red;
+    color: white;
+    padding: 8px 15px;
+    border-radius: 8px;
+    text-decoration: none;
+    display: inline-block;
+    margin-top: 10px;
+    transition: 0.3s;
+}
+.yt-btn:hover {
+    background: darkred;
+    transform: scale(1.1);
+}
+
+/* CALENDAR */
+.calendar {
+    width: 360px;
+    margin: 20px auto;
+    background: white;
+    padding: 15px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+}
+
+.days, .dates {
+    display: grid;
+    grid-template-columns: repeat(7,1fr);
+}
+
+.days div {
+    font-weight: bold;
+    color: #764ba2;
+}
+
+.dates div {
+    padding: 10px;
+    margin: 3px;
+    background: #f1f1f1;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.dates div:hover {
+    background: #667eea;
+    color: white;
+    transform: scale(1.05);
+}
+
+.today {
+    background: orange !important;
+    color: white;
+}
+
+/* POPUP */
+#popup {
+    display:none;
+    position:fixed;
+    top:20%;
+    left:50%;
+    transform:translateX(-50%);
+    background:white;
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 0 20px black;
+}
+
+input, select {
+    margin:5px;
+    padding:8px;
+    width:90%;
+    border-radius:5px;
+}
+
+/* SUMMARY */
+#summary {
+    background: #ffffffaa;
+    padding: 10px;
+    border-radius: 10px;
+    width: 90%;
+    margin: auto;
+}
+
+/* FLOATING YOUTUBE */
+.floating-yt {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: red;
+    color: white;
+    padding: 15px;
+    border-radius: 50%;
+    font-size: 20px;
+    text-decoration: none;
+    box-shadow: 0 0 10px black;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>📅 Gujju Smart Calendar (હાજરી + OT + ખર્ચ)</h2>
+    <a href="https://www.youtube.com/@gajendrasinhataliya9177" target="_blank" class="yt-btn">
+        🔴 Subscribe Channel
+    </a>
+</header>
+
+<h3 id="monthYear"></h3>
+
+<div class="calendar">
+    <div class="days">
+        <div>રવિ</div><div>સોમ</div><div>મંગળ</div>
+        <div>બુધ</div><div>ગુરુ</div><div>શુક્ર</div><div>શનિ</div>
+    </div>
+    <div class="dates" id="dates"></div>
+</div>
+
+<h3 id="summary"></h3>
+
+<!-- POPUP -->
+<div id="popup">
+    <h3 id="dateTitle"></h3>
+
+    <select id="attendance">
+        <option value="Present">હાજર</option>
+        <option value="Absent">ગેરહાજર</option>
+    </select>
+
+    <input type="number" id="ot" placeholder="OT કલાક">
+    <input type="number" id="income" placeholder="આવક ₹">
+    <input type="number" id="expense" placeholder="ખર્ચ ₹">
+
+    <br>
+    <button onclick="saveData()">💾 Save</button>
+    <button onclick="closePopup()">❌ Close</button>
+</div>
+
+<!-- FLOATING BUTTON -->
+<a href="https://www.youtube.com/@gajendrasinhataliya9177" target="_blank" class="floating-yt">▶️</a>
+
+<script>
+let date = new Date();
+let selectedDay;
+
+function renderCalendar(){
+    let year = date.getFullYear();
+    let month = date.getMonth();
+
+    document.getElementById("monthYear").innerText =
+        (month+1)+" / "+year;
+
+    let firstDay = new Date(year,month,1).getDay();
+    let lastDate = new Date(year,month+1,0).getDate();
+
+    let html="";
+
+    for(let i=0;i<firstDay;i++) html+="<div></div>";
+
+    for(let i=1;i<=lastDate;i++){
+        let key = i+"-"+(month+1);
+
+        let att = localStorage.getItem(key+"_att") || "";
+        let ot = localStorage.getItem(key+"_ot") || "";
+
+        let today = new Date();
+        let isToday = i === today.getDate() && month === today.getMonth();
+
+        html += `<div class="${isToday?'today':''}" onclick="openPopup(${i})">
+                    ${i}<br>
+                    ${att==="Present"?"✔️":att==="Absent"?"❌":""}
+                    ${ot?("⏱️"+ot):""}
+                 </div>`;
+    }
+
+    document.getElementById("dates").innerHTML = html;
+
+    calculateSummary();
+}
+
+function openPopup(day){
+    selectedDay = day;
+    let month = date.getMonth()+1;
+
+    document.getElementById("popup").style.display="block";
+    document.getElementById("dateTitle").innerText = day+"-"+month;
+}
+
+function closePopup(){
+    document.getElementById("popup").style.display="none";
+}
+
+function saveData(){
+    let month = date.getMonth()+1;
+    let key = selectedDay+"-"+month;
+
+    let att = document.getElementById("attendance").value;
+    let ot = document.getElementById("ot").value || 0;
+    let income = document.getElementById("income").value || 0;
+    let expense = document.getElementById("expense").value || 0;
+
+    localStorage.setItem(key+"_att", att);
+    localStorage.setItem(key+"_ot", ot);
+    localStorage.setItem(key+"_income", income);
+    localStorage.setItem(key+"_expense", expense);
+
+    alert("Saved ✅");
+    closePopup();
+    renderCalendar();
+}
+
+function calculateSummary(){
+    let month = date.getMonth()+1;
+    let year = date.getFullYear();
+    let lastDate = new Date(year,month,0).getDate();
+
+    let totalIncome=0, totalExpense=0, totalPresent=0, totalOT=0;
+
+    for(let i=1;i<=lastDate;i++){
+        let key = i+"-"+month;
+
+        totalIncome += Number(localStorage.getItem(key+"_income")) || 0;
+        totalExpense += Number(localStorage.getItem(key+"_expense")) || 0;
+
+        if(localStorage.getItem(key+"_att") === "Present") totalPresent++;
+
+        totalOT += Number(localStorage.getItem(key+"_ot")) || 0;
+    }
+
+    let balance = totalIncome - totalExpense;
+
+    document.getElementById("summary").innerHTML =
+    `📊 આવક: ₹${totalIncome} | ખર્ચ: ₹${totalExpense}<br>
+     👷 હાજરી: ${totalPresent} દિવસ | ⏱️ OT: ${totalOT} કલાક<br>
+     💰 બેલેન્સ: ₹${balance}`;
+}
+
+renderCalendar();
+</script>
+
+<footer style="margin-top:20px;">
+Created with ❤️ Gajendra Ataliya
+</footer>
+
+</body>
+</html>
